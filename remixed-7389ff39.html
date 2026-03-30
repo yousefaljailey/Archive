@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Al Jazeera Digital — Archiving Report</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --bg:         #0a0e1a;
+    --surface:    #111827;
+    --surface2:   #1a2235;
+    --border:     #1e293b;
+    --blue-dark:  #003d5c;
+    --blue:       #005580;
+    --blue-mid:   #0077aa;
+    --blue-light: #38bdf8;
+    --blue-pale:  rgba(56,189,248,0.1);
+    --green:      #10b981;
+    --green-pale: rgba(16,185,129,0.12);
+    --amber:      #f59e0b;
+    --amber-pale: rgba(245,158,11,0.12);
+    --red:        #ef4444;
+    --red-pale:   rgba(239,68,68,0.12);
+    --text:       #f0f4f8;
+    --text-muted: #64748b;
+    --text-sub:   #94a3b8;
+  }
+
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ══ HEADER ══ */
+  .header {
+    background: #003d5c;
+    padding: 28px 44px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content:''; position:absolute; right:-80px; top:-80px;
+    width:300px; height:300px; border-radius:50%;
+    background:rgba(255,255,255,0.03); pointer-events:none;
+  }
+  .header-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px; }
+  .org { font-size:11px; font-weight:700; color:rgba(255,255,255,0.5); letter-spacing:0.2em; text-transform:uppercase; margin-bottom:4px; }
+  .header h1 { font-size:28px; font-weight:800; color:#fff; letter-spacing:-0.5px; }
+  .header h1 span { color:var(--blue-light); }
+  .header-meta { text-align:right; }
+  .meta-badge { display:inline-block; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.18); border-radius:20px; padding:3px 12px; font-size:11px; color:rgba(255,255,255,0.7); font-weight:600; margin-bottom:5px; }
+  .meta-date { font-size:18px; font-weight:700; color:#fff; }
+
+  /* KPIs */
+  .header-kpis { display:flex; border-top:1px solid rgba(255,255,255,0.1); padding-top:20px; gap:0; }
+  .kpi { flex:1; padding-right:24px; border-right:1px solid rgba(255,255,255,0.08); margin-right:24px; }
+  .kpi:last-child { border-right:none; margin-right:0; padding-right:0; }
+  .kpi-val { font-size:34px; font-weight:800; color:#fff; line-height:1; transition: all 0.5s ease; }
+  .kpi-val span { font-size:16px; font-weight:500; color:rgba(255,255,255,0.55); }
+  .kpi-label { font-size:10px; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:0.1em; margin-top:4px; }
+  .kpi-sub { font-size:10px; color:var(--blue-light); margin-top:2px; font-weight:600; }
+
+  /* ══ BODY ══ */
+  .body { padding:24px 28px 32px; max-width:1200px; margin:0 auto; }
+
+  .section-title {
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.18em;
+    color:var(--blue-light); margin-bottom:12px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* ══ CONTENT SOURCES ══ */
+  .sources-grid { display:flex; gap:14px; margin-bottom:16px; }
+
+  .source-card {
+    flex:1; background:var(--surface); border-radius:12px;
+    padding:18px 20px; border:1px solid var(--border);
+    border-top:3px solid var(--blue-light);
+    cursor:pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .source-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.4); }
+  .source-card.planned { border-top-color:var(--text-muted); }
+  .source-card.selected { border-color:var(--blue-light); box-shadow:0 0 0 1px var(--blue-light), 0 8px 24px rgba(56,189,248,0.15); }
+
+  .src-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; }
+  .src-name { font-size:18px; font-weight:800; color:var(--text); }
+  .src-sub  { font-size:11px; color:var(--text-muted); margin-top:2px; }
+  .status-pill { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; padding:3px 10px; border-radius:20px; }
+  .status-pill.active  { background:var(--blue-pale); color:var(--blue-light); }
+  .status-pill.planned { background:rgba(100,116,139,0.15); color:var(--text-muted); }
+
+  .src-bar-label { display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.07em; }
+  .src-bar-track { height:8px; background:var(--border); border-radius:20px; overflow:hidden; display:flex; margin-bottom:14px; }
+  .src-bar-done { background:#0077aa; border-radius:20px 0 0 20px; width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1); }
+  .src-bar-wip  { background:rgba(56,189,248,0.3); width:0; transition:width 1.2s cubic-bezier(0.4,0,0.2,1) 0.1s; }
+
+  .src-stats { display:flex; gap:10px; }
+  .src-stat { flex:1; background:var(--surface2); border-radius:8px; padding:10px 12px; transition:background 0.2s; }
+  .src-stat:hover { background:#202d42; }
+  .src-stat-val { font-size:20px; font-weight:800; color:var(--text); line-height:1; }
+  .src-stat-val.green { color:var(--green); }
+  .src-stat-val.amber { color:var(--amber); }
+  .src-stat-val.muted { color:var(--text-muted); }
+  .src-stat-unit { font-size:11px; color:var(--text-muted); font-weight:400; }
+  .src-stat-label { font-size:9px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.07em; margin-top:3px; }
+  .src-eps { font-size:10px; color:var(--text-muted); margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+  .src-eps strong { color:var(--text-sub); }
+
+  /* ══ DEFINITIONS ══ */
+  .defs-bar {
+    display:flex; background:var(--blue-pale);
+    border:1px solid rgba(56,189,248,0.15); border-radius:10px;
+    padding:14px 20px; margin-bottom:24px; gap:0;
+  }
+  .def-item { flex:1; padding-right:20px; border-right:1px solid rgba(56,189,248,0.15); margin-right:20px; }
+  .def-item:last-child { border-right:none; margin-right:0; padding-right:0; }
+  .def-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:3px; display:flex; align-items:center; gap:6px; }
+  .def-dot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .def-text { font-size:11px; color:var(--text-sub); line-height:1.5; }
+
+  /* ══ TWO COL ══ */
+  .two-col { display:flex; gap:14px; }
+  .col-left  { flex:1.25; }
+  .col-right { flex:1; display:flex; flex-direction:column; gap:14px; }
+
+  /* ══ CARD ══ */
+  .card { background:var(--surface); border-radius:12px; padding:18px 20px; border:1px solid var(--border); }
+
+  /* ══ SERVER STORAGE ══ */
+  .server-item { margin-bottom:18px; }
+  .server-item:last-child { margin-bottom:0; }
+  .server-hdr { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .server-name { font-size:13px; font-weight:700; color:var(--text); }
+  .server-sub  { font-size:10px; color:var(--text-muted); }
+  .server-cap  { font-size:18px; font-weight:800; color:var(--text); }
+  .server-cap span { font-size:11px; font-weight:400; color:var(--text-muted); }
+
+  .server-bar { height:28px; background:var(--surface2); border-radius:6px; overflow:hidden; display:flex; margin-bottom:8px; position:relative; }
+  .sb-used  { background:#0077aa; display:flex; align-items:center; justify-content:center; font-size:10px; color:rgba(255,255,255,0.9); font-weight:700; padding:0 6px; white-space:nowrap; width:0; transition:width 1.3s cubic-bezier(0.4,0,0.2,1); overflow:hidden; }
+  .sb-freed { background:#10b981; display:flex; align-items:center; justify-content:center; font-size:10px; color:rgba(255,255,255,0.9); font-weight:700; padding:0 6px; white-space:nowrap; width:0; transition:width 1.3s cubic-bezier(0.4,0,0.2,1) 0.1s; overflow:hidden; }
+  .sb-free  { display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--text-muted); font-weight:600; padding:0 6px; flex:1; }
+
+  /* Tooltip on hover */
+  .server-bar-wrap { position:relative; cursor:pointer; }
+  .server-bar-wrap:hover .bar-tooltip { opacity:1; transform:translateY(0); }
+  .bar-tooltip {
+    position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%) translateY(4px);
+    background:#1e293b; border:1px solid var(--border); border-radius:8px;
+    padding:8px 12px; font-size:11px; color:var(--text); white-space:nowrap;
+    opacity:0; transition:all 0.2s ease; pointer-events:none; z-index:10;
+    display:flex; gap:14px;
+  }
+  .bar-tooltip::after { content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%); border:5px solid transparent; border-top-color:#1e293b; }
+  .tt-item { display:flex; align-items:center; gap:5px; }
+  .tt-dot { width:8px; height:8px; border-radius:2px; }
+
+  .server-legend { display:flex; gap:14px; }
+  .sl-item { display:flex; align-items:center; gap:5px; font-size:10px; color:var(--text-muted); }
+  .sl-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0; }
+  .sl-dot.used  { background:#0077aa; }
+  .sl-dot.freed { background:#10b981; }
+  .sl-dot.free  { background:var(--surface2); border:1px solid var(--text-muted); }
+  .sl-val { font-weight:700; color:var(--text-sub); }
+
+  .server-divider { border:none; border-top:1px solid var(--border); margin:16px 0; }
+
+  /* ══ MILESTONES ══ */
+  .milestone-item { display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; }
+  .milestone-item:last-child { margin-bottom:0; }
+  .ms-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0; }
+  .ms-icon.blue  { background:var(--blue-pale); }
+  .ms-icon.green { background:var(--green-pale); }
+  .ms-icon.amber { background:var(--amber-pale); }
+  .ms-label { font-size:10px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:2px; }
+  .ms-val   { font-size:13px; font-weight:700; color:var(--text); }
+  .ms-sub   { font-size:10px; color:var(--text-muted); margin-top:1px; }
+
+  /* ══ ISSUES ══ */
+  .issue-row { display:flex; align-items:flex-start; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); transition:background 0.15s; border-radius:6px; }
+  .issue-row:hover { background:var(--surface2); padding-left:6px; }
+  .issue-row:last-child { border-bottom:none; padding-bottom:0; }
+  .issue-row:first-child { padding-top:0; }
+  .issue-priority { font-size:9px; font-weight:700; text-transform:uppercase; padding:3px 9px; border-radius:20px; white-space:nowrap; flex-shrink:0; margin-top:2px; }
+  .priority-high   { background:var(--red-pale);   color:var(--red); }
+  .priority-medium { background:var(--amber-pale);  color:var(--amber); }
+  .issue-title  { font-size:12px; font-weight:600; color:var(--text); margin-bottom:2px; }
+  .issue-action { font-size:10px; color:var(--text-muted); }
+  .issue-action strong { color:var(--blue-light); }
+  .issue-eta { text-align:right; flex-shrink:0; margin-left:auto; }
+  .eta-val { font-size:11px; font-weight:700; color:var(--text-sub); }
+  .eta-badge { font-size:9px; padding:2px 8px; border-radius:10px; margin-top:3px; display:inline-block; font-weight:700; }
+  .eta-badge.resolved { background:var(--green-pale); color:var(--green); }
+  .eta-badge.pending  { background:var(--amber-pale); color:var(--amber); }
+
+  /* ══ PRINT ══ */
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .print-btn { display: none !important; }
+    body { margin: 0; }
+  }
+  .print-btn {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--blue-mid); color: #fff; border: none; border-radius: 10px;
+    padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,119,170,0.4);
+    transition: background 0.2s, transform 0.2s;
+  }
+  .print-btn:hover { background: var(--blue-light); transform: translateY(-2px); }
+
+  /* ══ FOOTER ══ */
+  .footer { background:#060a12; padding:12px 44px; display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); margin-top:8px; }
+  .footer-left  { font-size:11px; color:rgba(255,255,255,0.35); }
+  .footer-left strong { color:rgba(255,255,255,0.6); }
+  .footer-right { font-size:11px; color:rgba(255,255,255,0.25); }
+
+  /* ══ ANIMATE IN ══ */
+  @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+  .source-card { animation: fadeUp 0.5s ease both; }
+  .source-card:nth-child(1) { animation-delay:0.1s; }
+  .source-card:nth-child(2) { animation-delay:0.2s; }
+  .source-card:nth-child(3) { animation-delay:0.3s; }
+  .card { animation: fadeUp 0.5s ease 0.4s both; }
+</style>
+</head>
+<body>
+
+<!-- PRINT BUTTON -->
+<button class="print-btn" onclick="window.print()">🖨️ Export as PDF</button>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-area">
+      <div class="org">Al Jazeera Digital</div>
+      <h1>Archiving <span>Status</span> Report</h1>
+    </div>
+    <div class="header-meta">
+      <div class="meta-badge">Monthly Report</div>
+      <div class="meta-date">2 March 2026</div>
+    </div>
+  </div>
+  <div class="header-kpis">
+    <div class="kpi">
+      <div class="kpi-val" id="kpi1">0 <span>TB</span></div>
+      <div class="kpi-label">Total Archived</div>
+      <div class="kpi-sub">AJ360 + Atheer combined</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi4">0</div>
+      <div class="kpi-label">Active Content Sources</div>
+      <div class="kpi-sub">Doha Debates — Next Phase</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-val" id="kpi3">0 <span>PB</span></div>
+      <div class="kpi-label">New Capacity Coming</div>
+      <div class="kpi-sub">Expected Mid-March 2026</div>
+    </div>
+  </div>
+</div>
+
+<!-- BODY -->
+<div class="body">
+
+  <!-- CONTENT SOURCES -->
+  <div class="section-title">1 · Content Sources — Archiving Progress</div>
+  <div class="sources-grid">
+
+    <!-- AJ360 -->
+    <div class="source-card" onclick="selectSource(this, 'AJ360')">
+      <div class="src-header">
+        <div>
+          <div class="src-name">AJ360</div>
+          <div class="src-sub">10 Programs</div>
+        </div>
+        <div class="status-pill active">In Progress</div>
+      </div>
+      <div class="src-bar-label"><span>Archived Progress</span><span>71.3 TB total</span></div>
+      <div class="src-bar-track">
+        <div class="src-bar-done" data-w="49"></div>
+        <div class="src-bar-wip"  data-w="51"></div>
+      </div>
+      <div class="src-stats">
+        <div class="src-stat">
+          <div class="src-stat-val">71.3 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">Ready to Archive</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val amber">36.0 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">In Progress</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val green">35.3 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">Archived</div>
+        </div>
+      </div>
+      <div class="src-eps"><strong>180 episodes</strong> · 10 programs</div>
+    </div>
+
+    <!-- Atheer -->
+    <div class="source-card" onclick="selectSource(this, 'Atheer')">
+      <div class="src-header">
+        <div>
+          <div class="src-name">Atheer</div>
+          <div class="src-sub">13 Programs</div>
+        </div>
+        <div class="status-pill active">In Progress</div>
+      </div>
+      <div class="src-bar-label"><span>Archived Progress</span><span>150 TB total</span></div>
+      <div class="src-bar-track">
+        <div class="src-bar-done" data-w="22"></div>
+        <div class="src-bar-wip"  data-w="17"></div>
+      </div>
+      <div class="src-stats">
+        <div class="src-stat">
+          <div class="src-stat-val">150 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">Ready to Archive</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val amber">25.0 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">In Progress</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val green">33.0 <span class="src-stat-unit">TB</span></div>
+          <div class="src-stat-label">Archived</div>
+        </div>
+      </div>
+      <div class="src-eps"><strong>96 projects</strong> · 13 programs</div>
+    </div>
+
+    <!-- Doha Debates -->
+    <div class="source-card planned" onclick="selectSource(this, 'Doha Debates')">
+      <div class="src-header">
+        <div>
+          <div class="src-name">Doha Debates</div>
+          <div class="src-sub">Next Phase</div>
+        </div>
+        <div class="status-pill planned">Planned</div>
+      </div>
+      <div class="src-bar-label"><span>Not started yet</span><span>— TB</span></div>
+      <div class="src-bar-track">
+        <div class="src-bar-done" data-w="0"></div>
+        <div class="src-bar-wip"  data-w="0"></div>
+      </div>
+      <div class="src-stats">
+        <div class="src-stat">
+          <div class="src-stat-val muted">—</div>
+          <div class="src-stat-label">Ready to Archive</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val muted">—</div>
+          <div class="src-stat-label">In Progress</div>
+        </div>
+        <div class="src-stat">
+          <div class="src-stat-val muted">—</div>
+          <div class="src-stat-label">Archived</div>
+        </div>
+      </div>
+      <div class="src-eps">Pending — begins after Atheer completion</div>
+    </div>
+
+  </div>
+
+  <!-- DEFINITIONS -->
+  <div class="defs-bar">
+    <div class="def-item">
+      <div class="def-label"><div class="def-dot" style="background:var(--blue-light)"></div>Ready To Archive</div>
+      <div class="def-text">Content published and delivered to the archiving team in the designated folder path.</div>
+    </div>
+    <div class="def-item">
+      <div class="def-label"><div class="def-dot" style="background:var(--amber)"></div>In Progress</div>
+      <div class="def-text">Archiving team is actively processing — from QC & package verification through to tape migration.</div>
+    </div>
+    <div class="def-item">
+      <div class="def-label"><div class="def-dot" style="background:var(--green)"></div>Archived</div>
+      <div class="def-text">Archiving process completed. Content is fully stored on DIVA tapes.</div>
+    </div>
+  </div>
+
+  <!-- TWO COL -->
+  <div class="two-col">
+
+    <!-- LEFT: Server Storage -->
+    <div class="col-left">
+      <div class="section-title">2 · Server Storage Overview</div>
+      <div class="card">
+
+        <div class="server-item">
+          <div class="server-hdr">
+            <div>
+              <div class="server-name">Archive / Digital03</div>
+              <div class="server-sub">Primary Source Storage</div>
+            </div>
+            <div class="server-cap">212 <span>TB total</span></div>
+          </div>
+          <div class="server-bar-wrap">
+            <div class="server-bar">
+              <div class="sb-used"  data-w="65">138 TB in use</div>
+              <div class="sb-freed" data-w="20">42 TB freed</div>
+              <div class="sb-free">74 TB free</div>
+            </div>
+            <div class="bar-tooltip">
+              <div class="tt-item"><div class="tt-dot" style="background:#0077aa"></div>In use: 138 TB</div>
+              <div class="tt-item"><div class="tt-dot" style="background:#10b981"></div>Freed: 42 TB</div>
+              <div class="tt-item"><div class="tt-dot" style="background:#1a2235;border:1px solid #64748b"></div>Free: 74 TB</div>
+            </div>
+          </div>
+          <div class="server-legend">
+            <div class="sl-item"><div class="sl-dot used"></div>In use — <span class="sl-val">&nbsp;138 TB</span> <span style="color:var(--text-muted);font-size:10px">(65%)</span></div>
+            <div class="sl-item"><div class="sl-dot freed"></div>Freed — <span class="sl-val">&nbsp;42 TB</span> <span style="color:var(--text-muted);font-size:10px">(20%)</span></div>
+            <div class="sl-item"><div class="sl-dot free"></div>Free now — <span class="sl-val">&nbsp;74 TB</span> <span style="color:var(--text-muted);font-size:10px">(35%)</span></div>
+          </div>
+        </div>
+
+        <hr class="server-divider">
+
+        <div class="server-item">
+          <div class="server-hdr">
+            <div>
+              <div class="server-name">AJ-NAS / Digital01</div>
+              <div class="server-sub">AJ360 Production Area</div>
+            </div>
+            <div class="server-cap">150 <span>TB total</span></div>
+          </div>
+          <div class="server-bar-wrap">
+            <div class="server-bar">
+              <div class="sb-used"  data-w="60">90 TB in use</div>
+              <div class="sb-freed" data-w="24">36 TB freed</div>
+              <div class="sb-free">60 TB free</div>
+            </div>
+            <div class="bar-tooltip">
+              <div class="tt-item"><div class="tt-dot" style="background:#0077aa"></div>In use: 90 TB</div>
+              <div class="tt-item"><div class="tt-dot" style="background:#10b981"></div>Freed: 36 TB</div>
+              <div class="tt-item"><div class="tt-dot" style="background:#1a2235;border:1px solid #64748b"></div>Free: 60 TB</div>
+            </div>
+          </div>
+          <div class="server-legend">
+            <div class="sl-item"><div class="sl-dot used"></div>In use — <span class="sl-val">&nbsp;90 TB</span> <span style="color:var(--text-muted);font-size:10px">(60%)</span></div>
+            <div class="sl-item"><div class="sl-dot freed"></div>Freed — <span class="sl-val">&nbsp;36 TB</span> <span style="color:var(--text-muted);font-size:10px">(24%)</span></div>
+            <div class="sl-item"><div class="sl-dot free"></div>Free now — <span class="sl-val">&nbsp;60 TB</span> <span style="color:var(--text-muted);font-size:10px">(40%)</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="col-right">
+
+      <div>
+        <div class="section-title">3 · Milestones</div>
+        <div class="card">
+          <div class="milestone-item">
+            <div class="ms-icon blue">🗄️</div>
+            <div>
+              <div class="ms-label">Current Archive Capacity</div>
+              <div class="ms-val">180 TB — Operational</div>
+            </div>
+          </div>
+          <div class="milestone-item">
+            <div class="ms-icon green">🚀</div>
+            <div>
+              <div class="ms-label">New Capacity Expected</div>
+              <div class="ms-val">1.8 PB</div>
+              <div class="ms-sub">Target: Mid-March 2026</div>
+            </div>
+          </div>
+          <div class="milestone-item">
+            <div class="ms-icon amber">⏳</div>
+            <div>
+              <div class="ms-label">Next Content Source</div>
+              <div class="ms-val">Doha Debates</div>
+              <div class="ms-sub">Pending Atheer completion</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">4 · Active Issues</div>
+        <div class="card">
+          <div class="issue-row">
+            <div class="issue-priority priority-medium">Medium</div>
+            <div>
+              <div class="issue-title">Project size limitation (&gt;5 TB)</div>
+              <div class="issue-action">Owner: <strong>BIT Team</strong></div>
+            </div>
+            <div class="issue-eta">
+              <div class="eta-val">Mid-March 2026</div>
+              <div class="eta-badge resolved">Resolved w/ new tapes</div>
+            </div>
+          </div>
+          <div class="issue-row">
+            <div class="issue-priority priority-high">High</div>
+            <div>
+              <div class="issue-title">~92 TB Atheer raw footage deletion</div>
+              <div class="issue-action">Owner: <strong>Atheer Team</strong></div>
+            </div>
+            <div class="issue-eta">
+              <div class="eta-val">—</div>
+              <div class="eta-badge pending">Pending Approval</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-left"><strong>Al Jazeera Digital</strong> — Archiving Team &nbsp;|&nbsp; 2 March 2026</div>
+  <div class="footer-right">2 March 2026 · Confidential</div>
+</div>
+
+<script>
+  // ── Animate KPI counters ──
+  function animateCounter(el, target, decimals, suffix) {
+    let start = 0;
+    const duration = 1400;
+    const step = 16;
+    const increment = target / (duration / step);
+    const timer = setInterval(() => {
+      start = Math.min(start + increment, target);
+      el.innerHTML = start.toFixed(decimals) + ' <span>' + suffix + '</span>';
+      if (start >= target) clearInterval(timer);
+    }, step);
+  }
+
+  setTimeout(() => {
+    animateCounter(document.getElementById('kpi1'), 68.3, 1, 'TB');
+    animateCounter(document.getElementById('kpi3'), 1.8, 1, 'PB');
+    animateCounter(document.getElementById('kpi4'), 2, 0, '');
+  }, 300);
+
+  // ── Animate bars on load ──
+  function animateBars() {
+    document.querySelectorAll('.src-bar-done').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+    document.querySelectorAll('.src-bar-wip').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+    document.querySelectorAll('.sb-used').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+    document.querySelectorAll('.sb-freed').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }
+
+  setTimeout(animateBars, 400);
+
+  // ── Source card select ──
+  function selectSource(card, name) {
+    document.querySelectorAll('.source-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+  }
+</script>
+
+</body>
+</html>
